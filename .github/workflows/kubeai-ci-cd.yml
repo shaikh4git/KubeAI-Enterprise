@@ -73,7 +73,7 @@ jobs:
           tags: |
             ghcr.io/shaikh4git/kubeai-backend:latest
             #ghcr.io/shaikh4git/kubeai-backend:sha-${{ github.sha }}
-            ghcr.io/shaikh4git/kubeai-backend:sha-${{GITHUB_SHA::7}}
+            ghcr.io/shaikh4git/kubeai-backend:sha-${{ steps.short-tag.outputs.tag }}
 
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
@@ -88,6 +88,6 @@ jobs:
           tags: |
             ghcr.io/shaikh4git/kubeai-frontend:latest
             #ghcr.io/shaikh4git/kubeai-frontend:sha-${{ github.sha }}
-            ghcr.io/shaikh4git/kubeai-frontend:sha-${{GITHUB_SHA::7}}
+            ghcr.io/shaikh4git/kubeai-frontend:sha-${{ steps.short-tag.outputs.tag }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
