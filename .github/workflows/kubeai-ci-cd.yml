@@ -46,6 +46,9 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+      - name: Get short SHA
+        id: short-tag
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -70,7 +73,7 @@ jobs:
           tags: |
             ghcr.io/shaikh4git/kubeai-backend:latest
             #ghcr.io/shaikh4git/kubeai-backend:sha-${{ github.sha }}
-            ghcr.io/shaikh4git/kubeai-backend:${{GITHUB_SHA::7}}
+            ghcr.io/shaikh4git/kubeai-backend:sha-${{GITHUB_SHA::7}}
 
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
@@ -85,6 +88,6 @@ jobs:
           tags: |
             ghcr.io/shaikh4git/kubeai-frontend:latest
             #ghcr.io/shaikh4git/kubeai-frontend:sha-${{ github.sha }}
-            ghcr.io/shaikh4git/kubeai-frontend:${{GITHUB_SHA::7}}
+            ghcr.io/shaikh4git/kubeai-frontend:sha-${{GITHUB_SHA::7}}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
