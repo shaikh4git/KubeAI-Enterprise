@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubeai-frontend-config
+  namespace: kubeai-frontend
+data:
+  BACKEND_URL: "http://kubeai-backend.kubeai-backend.svc.cluster.local:8000"

@@ -1,0 +1,34 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# macOS
+.DS_Store
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Local backups
+*-backup.txt
+*-before-*.txt
+kubeai-before-mlx.txt
+
+# IDE
+.vscode/
+.idea/
+
+# Local test documents and datasets
+test-documents/

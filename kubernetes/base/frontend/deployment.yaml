@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubeai-frontend
+  namespace: kubeai-frontend
+  labels:
+    app: kubeai-frontend
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: kubeai-frontend
+
+  template:
+    metadata:
+      labels:
+        app: kubeai-frontend
+
+    spec:
+      containers:
+        - name: frontend
+          image: kubeai-frontend:3.4
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 8501
+              protocol: TCP
+
+          envFrom:
+            - configMapRef:
+                name: kubeai-frontend-config
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+          startupProbe:
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            periodSeconds: 5
+            failureThreshold: 20
+
+          readinessProbe:
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
