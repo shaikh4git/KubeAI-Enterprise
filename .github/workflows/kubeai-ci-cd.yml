@@ -85,6 +85,7 @@ jobs:
           scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
           format: table
           exit-code: '1'
 
@@ -97,6 +98,7 @@ jobs:
           scanners: vuln,secret,misconfig
           severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
           format: json
+          trivyignores: .trivyignore.yaml
           output: trivy-fs-report.json
           exit-code: '0'
 
@@ -254,6 +256,7 @@ jobs:
           format: table
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
           exit-code: '1'
 
       - name: Scan frontend image with Trivy

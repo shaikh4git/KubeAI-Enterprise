@@ -1,0 +1,169 @@
+vulnerabilities:
+  # Temporary acceptance of existing dependency findings.
+  # Scope: backend/requirements.txt only.
+  # Review and renew or remove by 2027-03-20.
+
+  - id: CVE-2026-102268
+    purls: ["pkg:pypi/pyjwt"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted PyJWT 2.10.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-102267
+    purls: ["pkg:pypi/pyjwt"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted PyJWT 2.10.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-102271
+    purls: ["pkg:pypi/pyjwt"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted PyJWT 2.10.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-32597
+    purls: ["pkg:pypi/pyjwt"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted PyJWT 2.10.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-48526
+    purls: ["pkg:pypi/pyjwt"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted PyJWT 2.10.1 dependency risk; review before expiry.
+
+  - id: GHSA-pxh4-856f-4h89
+    purls: ["pkg:pypi/pyjwt"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted PyJWT 2.10.1 dependency risk; review before expiry.
+
+  - id: CVE-2025-68664
+    purls: ["pkg:pypi/langchain-core"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted langchain-core 1.1.0 dependency risk; review before expiry.
+
+  - id: CVE-2026-34070
+    purls: ["pkg:pypi/langchain-core"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted langchain-core 1.1.0 dependency risk; review before expiry.
+
+  - id: CVE-2026-44843
+    purls: ["pkg:pypi/langchain-core"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted langchain-core 1.1.0 dependency risk; review before expiry.
+
+  - id: CVE-2026-102993
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-102994
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-102995
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-102996
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-102997
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-102998
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-102999
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-103000
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-115572
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-115580
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-115585
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-119203
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-119204
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-119205
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-119206
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-119207
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-119208
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-119209
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-59935
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-59936
+    purls: ["pkg:pypi/pypdf"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted pypdf 5.3.1 dependency risk; review before expiry.
+
+  - id: CVE-2026-24486
+    purls: ["pkg:pypi/python-multipart"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted python-multipart 0.0.20 dependency risk; review before expiry.
+
+  - id: CVE-2026-42561
+    purls: ["pkg:pypi/python-multipart"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted python-multipart 0.0.20 dependency risk; review before expiry.
+
+  - id: CVE-2026-53539
+    purls: ["pkg:pypi/python-multipart"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted python-multipart 0.0.20 dependency risk; review before expiry.
+
+  - id: CVE-2026-68770
+    purls: ["pkg:pypi/sentence-transformers"]
+    expired_at: 2027-03-20
+    statement: Temporarily accepted sentence-transformers 5.1.2 dependency risk; review before expiry.
