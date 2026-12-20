@@ -19,6 +19,11 @@ spec:
         app: kubeai-backend
 
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: backend
           image: kubeai-backend:2.9.1
@@ -73,3 +78,24 @@ spec:
               port: 8000
             initialDelaySeconds: 15
             periodSeconds: 20
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop:
+                - ALL
+
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: huggingface-cache
+              mountPath: /home/appuser/.cache/huggingface
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: huggingface-cache
+          emptyDir: {}

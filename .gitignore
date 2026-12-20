@@ -32,3 +32,6 @@ kubeai-before-mlx.txt
 
 # Local test documents and datasets
 test-documents/
+
+# Database backups (never commit)
+backups/
