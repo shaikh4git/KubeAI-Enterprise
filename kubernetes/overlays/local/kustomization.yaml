@@ -5,3 +5,12 @@ resources:
   - ../../base/backend
   - ../../base/frontend
   - ../../base/database
+
+images:
+  - name: kubeai-backend
+    newName: ghcr.io/shaikh4git/kubeai-backend
+    newTag: 2.9.1
+
+  - name: kubeai-frontend
+    newName: ghcr.io/shaikh4git/kubeai-frontend
+    newTag: 3.4

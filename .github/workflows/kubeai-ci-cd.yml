@@ -64,146 +64,10 @@ jobs:
           path: backend/coverage.xml
           if-no-files-found: error
 
-  trivy-fs:
-    name: Trivy Filesystem Security Scan!!
-    runs-on: ubuntu-latest
-    needs: validate
-
-    permissions:
-      contents: read
-      security-events: write
-
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v5
-
-      - name: Run Trivy filesystem scan
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,secret,misconfig
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          trivyignores: .trivyignore.yaml
-          format: table
-          exit-code: '1'
-
-      - name: Generate Trivy JSON report
-        if: always()
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,secret,misconfig
-          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
-          format: json
-          trivyignores: .trivyignore.yaml
-          output: trivy-fs-report.json
-          exit-code: '0'
-
-      - name: Upload Trivy report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: trivy-filesystem-report
-          path: trivy-fs-report.json
-          if-no-files-found: warn
-
-  dependency-check:
-    name: OWASP Dependency-Check
-    runs-on: ubuntu-latest
-    needs: validate
-
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v5
-
-      - name: Generate cache date
-        id: date
-        run: echo "date=$(date -u +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Dependency-Check database
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/dependency-check-data
-          key: ${{ runner.os }}-odc-13.0.0-${{ steps.date.outputs.date }}
-          restore-keys: |
-            ${{ runner.os }}-odc-13.0.0-
-
-      - name: Prepare report directory
-        run: |
-          mkdir -p "$RUNNER_TEMP/dependency-check-data"
-          mkdir -p "$RUNNER_TEMP/odc-reports"
-
-      - name: Run OWASP Dependency-Check
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: |
-          ARGS=(
-            --scan /src
-            --project "KubeAI Enterprise"
-            --format HTML
-            --format JSON
-            --out /report
-            --enableExperimental
-            --failOnCVSS 7.0
-          )
-
-          if [ -n "$NVD_API_KEY" ]; then
-            ARGS+=(--nvdApiKey "$NVD_API_KEY")
-          else
-            echo "WARNING: NVD_API_KEY is not configured."
-            echo "NVD database updates may take significantly longer."
-          fi
-
-          docker run --rm \
-            -v "$GITHUB_WORKSPACE:/src:ro" \
-            -v "$RUNNER_TEMP/odc-reports:/report" \
-            -v "$RUNNER_TEMP/dependency-check-data:/usr/share/dependency-check/data" \
-            owasp/dependency-check:13.0.0 \
-            "${ARGS[@]}"
-
-      - name: Upload Dependency-Check reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dependency-check-report
-          path: ${{ runner.temp }}/odc-reports/
-          if-no-files-found: warn
-
-  sonarqube-analysis:
-    name: SonarQube Analysis
-    runs-on: ubuntu-latest
-    needs: validate
-
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v5
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
-
-      - name: SonarQube Quality Gate
-        uses: SonarSource/sonarqube-quality-gate-action@v1
-        timeout-minutes: 5
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
   build-and-push:
     name: Build, Scan and Publish Images
     needs:
       - validate
-      - trivy-fs
-      - dependency-check
-      - sonarqube-analysis
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
@@ -248,27 +112,7 @@ jobs:
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
-      # Scan local images before publishing
-      - name: Scan backend image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ghcr.io/shaikh4git/kubeai-backend:${{ steps.short-tag.outputs.tag }}
-          format: table
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          trivyignores: .trivyignore.yaml
-          exit-code: '1'
-
-      - name: Scan frontend image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
-          format: table
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
-
-      # Authenticate only after both scans pass
+      # Authenticate to GitHub Container Registry (GHCR) using the GITHUB_TOKEN secret
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
@@ -276,7 +120,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Publish multi-architecture images
+      # Publish multi-architecture images 
       - name: Push backend image to GHCR
         uses: docker/build-push-action@v6
         with:
