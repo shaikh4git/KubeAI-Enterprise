@@ -18,6 +18,8 @@ spec:
         app: kubeai-frontend
 
     spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
