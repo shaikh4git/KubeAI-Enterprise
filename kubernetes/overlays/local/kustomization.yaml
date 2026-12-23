@@ -9,8 +9,8 @@ resources:
 images:
   - name: kubeai-backend
     newName: ghcr.io/shaikh4git/kubeai-backend
-    newTag: "2.9.1"
+    newTag: "6495187"
 
   - name: kubeai-frontend
     newName: ghcr.io/shaikh4git/kubeai-frontend
-    newTag: "3.4"
+    newTag: "6495187"
