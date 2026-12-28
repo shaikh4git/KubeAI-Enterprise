@@ -144,3 +144,54 @@ jobs:
             ghcr.io/shaikh4git/kubeai-frontend:latest
             ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
           cache-from: type=gha,scope=frontend
+  update-gitops:
+    name: Update GitOps Image Tags
+    needs:
+      - build-and-push
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Generate short image tag
+        id: short-tag
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Kustomize
+        run: |
+          curl -sS https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh | bash
+          sudo mv kustomize /usr/local/bin/
+
+      - name: Update backend and frontend image tags
+        working-directory: kubernetes/overlays/local
+        run: |
+          kustomize edit set image \
+            ghcr.io/shaikh4git/kubeai-backend=ghcr.io/shaikh4git/kubeai-backend:${{ steps.short-tag.outputs.tag }} \
+            ghcr.io/shaikh4git/kubeai-frontend=ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
+
+      - name: Validate Kustomize manifests
+        run: |
+          kustomize build kubernetes/overlays/local
+
+      - name: Commit and push GitOps changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add kubernetes/overlays/local/kustomization.yaml
+
+          if git diff --cached --quiet; then
+            echo "No GitOps changes detected."
+            exit 0
+          fi
+
+          git commit -m "chore(gitops): update images to ${{ steps.short-tag.outputs.tag }}"
+          git push origin HEAD:main
