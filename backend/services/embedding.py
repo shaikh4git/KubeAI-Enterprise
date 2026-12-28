@@ -1,4 +1,7 @@
 # This file is part of the backend services for generating embeddings using the Sentence Transformers library.
+# sentence-transformers is a Python framework that provides pre-trained models for generating embeddings for sentences, paragraphs, 
+#  and documents. It is built on top of the Hugging Face Transformers library and provides an easy-to-use interface for generating embeddings.
+ 
 
 from sentence_transformers import SentenceTransformer
 

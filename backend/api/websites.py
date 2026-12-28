@@ -1,3 +1,8 @@
+# This file defines the FastAPI router for website ingestion. It handles the process of fetching a webpage, extracting its content, 
+# chunking the text, generating embeddings, and storing the data in both PostgreSQL and Qdrant. 
+# The router provides an endpoint for ingesting websites and includes error handling to ensure that any failures during the process are logged 
+# and managed appropriately.
+
 
 import logging
 import re

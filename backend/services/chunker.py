@@ -16,7 +16,7 @@ def chunk_text(
 
     words = text.split()
 
-    chunks = []
+    chunks = [] 
     start = 0
 
     while start < len(words):

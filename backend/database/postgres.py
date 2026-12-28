@@ -1,3 +1,4 @@
+# This file is part of the backend services for interacting with the PostgreSQL database.
 import psycopg2
 
 from config import settings

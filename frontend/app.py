@@ -278,7 +278,7 @@ else:
 st.divider()
 st.subheader("Knowledge Assistant")
 
-chat_tab, documents_tab = st.tabs(["Chat", "Documents"])
+chat_tab, documents_tab = st.tabs(["Chat", "ingest documents or websites"])
 
 
 # --------------------------------------------------
@@ -467,7 +467,7 @@ with chat_tab:
 
 with documents_tab:
 
-    st.subheader("Upload a document")
+    st.subheader("📄 Upload a document")
 
     uploaded_file = st.file_uploader(
         "Choose a PDF, DOCX or TXT or MD document",

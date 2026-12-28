@@ -1,3 +1,4 @@
+# This file is part of the backend services for interacting with the Qdrant vector database.
 from qdrant_client import QdrantClient
 
 from config import settings

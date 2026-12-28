@@ -1,10 +1,14 @@
 # This file is part of the backend services for document processing.
 # It provides functionality to extract text from various document formats, including PDF, DOCX, and TXT files.
+# The extract_text function reads the content of a file based on its extension and returns the extracted text.
 
-from io import BytesIO
-from pathlib import Path
 
-from docx import Document
+# BytesIO is used to create an in-memory binary stream, which allows the code to read file content from bytes rather than from a physical file 
+# on disk.This is particularly useful for processing uploaded files or files fetched from external sources without needing to save them locally.
+
+from io import BytesIO 
+from pathlib import Path 
+from docx import Document 
 from pypdf import PdfReader
 
 
