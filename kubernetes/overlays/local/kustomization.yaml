@@ -7,6 +7,7 @@ resources:
 - ../../base/database
 
 
+
 images:
 - name: ghcr.io/shaikh4git/kubeai-backend
   newName: ghcr.io/shaikh4git/kubeai-backend
