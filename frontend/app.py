@@ -265,7 +265,8 @@ st.subheader("Dependency Health")
 
 if health_status == 200:
     st.success("All backend dependencies are healthy.")
-    st.json(health_data)
+    #st.json(health_data)
+    st.markdown(f"**{health_data}**")
 else:
     st.error(f"Backend readiness check failed (HTTP {health_status}).")
     st.json(health_data)
