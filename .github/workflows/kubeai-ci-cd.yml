@@ -145,7 +145,7 @@ jobs:
             ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
           cache-from: type=gha,scope=frontend
   update-gitops:
-    name: Update GitOps Image Tags
+    name: Update GitOps Image Tags!!!
     needs:
       - build-and-push
 
