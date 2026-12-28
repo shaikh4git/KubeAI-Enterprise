@@ -177,7 +177,7 @@ jobs:
             ghcr.io/shaikh4git/kubeai-backend=ghcr.io/shaikh4git/kubeai-backend:${{ steps.short-tag.outputs.tag }} \
             ghcr.io/shaikh4git/kubeai-frontend=ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
 
-      - name: Validate Kustomize manifests
+      - name: Validate Kustomize manifests!!!
         run: |
           kustomize build kubernetes/overlays/local
 
