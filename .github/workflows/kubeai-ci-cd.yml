@@ -174,8 +174,8 @@ jobs:
         working-directory: kubernetes/overlays/local
         run: |
           kustomize edit set image \
-            ghcr.io/shaikh4git/kubeai-backend=ghcr.io/shaikh4git/kubeai-backend:${{ steps.short-tag.outputs.tag }} \
-            ghcr.io/shaikh4git/kubeai-frontend=ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
+            kubeai-backend=ghcr.io/shaikh4git/kubeai-backend:${{ steps.short-tag.outputs.tag }} \
+            kubeai-frontend=ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
 
       - name: Validate Kustomize manifests!!!
         run: |
