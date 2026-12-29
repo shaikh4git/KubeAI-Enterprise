@@ -176,7 +176,7 @@ jobs:
           curl -sS https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh | bash
           sudo mv kustomize /usr/local/bin/
 
-      - name: Update backend and frontend image tags
+      - name: Update backend and frontend image tags!!!
         working-directory: kubernetes/overlays/local
         run: |
           kustomize edit set image \
