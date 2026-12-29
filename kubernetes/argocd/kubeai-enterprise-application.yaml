@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
 spec:
   project: default
+  revisionHistoryLimit: 3
 
   source:
     repoURL: https://github.com/shaikh4git/KubeAI-Enterprise.git
