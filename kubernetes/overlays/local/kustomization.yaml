@@ -13,13 +13,13 @@ resources:
 images:
 - name: kubeai-backend
   newName: ghcr.io/shaikh4git/kubeai-backend
-  newTag: "2010841"
+  newTag: 986d503
 - name: kubeai-frontend
   newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: "2010841"
+  newTag: 986d503
 - name: kubeai-frontend-canary
   newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: canary-ccd3a58
+  newTag: canary-986d503
 
 patches:
 - patch: |-
