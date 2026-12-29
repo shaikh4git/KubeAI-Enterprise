@@ -2,16 +2,54 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-- ../../base/backend
-- ../../base/frontend
-- ../../base/database
-
-
+  - ../../base/backend
+  - ../../base/frontend
+  - ../../base/database
+  - canary/deployment-canary.yaml
+  - canary/service-canary.yaml
 
 images:
-- name: kubeai-backend
-  newName: ghcr.io/shaikh4git/kubeai-backend
-  newTag: 797e75b
-- name: kubeai-frontend
-  newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: 797e75b
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base/backend
+  - ../../base/frontend
+  - ../../base/database
+  - canary/deployment-canary.yaml
+  - canary/service-canary.yaml
+
+images:
+  - name: kubeai-backend
+    newName: ghcr.io/shaikh4git/kubeai-backend
+    newTag: "797e75b"
+
+  - name: kubeai-frontend
+    newName: ghcr.io/shaikh4git/kubeai-frontend
+    newTag: "797e75b"
+
+  - name: kubeai-frontend-canary
+    newName: ghcr.io/shaikh4git/kubeai-frontend
+    newTag: "canary-ccd3a58"
+
+patches:
+  - target:
+      group: gateway.networking.k8s.io
+      version: v1
+      kind: HTTPRoute
+      name: frontend-route
+      namespace: kubeai-frontend
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/backendRefs
+        value:
+          - name: kubeai-frontend
+            namespace: kubeai-frontend
+            port: 8501
+            weight: 90
+          - name: kubeai-frontend-canary
+            namespace: kubeai-frontend
+            port: 8501
+            weight: 10
+
