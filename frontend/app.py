@@ -264,12 +264,71 @@ st.divider()
 st.subheader("Dependency Health")
 
 if health_status == 200:
+
+    dependencies = health_data.get("dependencies", {})
+
     st.success("All backend dependencies are healthy.")
-    #st.json(health_data)
-    st.markdown(f"**{health_data}**")
+
+    # PostgreSQL details
+    postgres = dependencies.get("postgres", {})
+
+    with st.container(border=True):
+        st.markdown("### 🐘 PostgreSQL")
+
+        pg_col1, pg_col2 = st.columns(2)
+
+        with pg_col1:
+            st.write("**Connection Status**")
+            if postgres.get("status") == "connected":
+                st.success("Connected")
+            else:
+                st.error("Disconnected")
+
+            st.write("**Database**")
+            st.write(postgres.get("database", "Unknown"))
+
+        with pg_col2:
+            st.write("**Server Version**")
+            version = postgres.get("version", "Unknown")
+            st.write(version)
+
+    # Qdrant details
+    qdrant = dependencies.get("qdrant", {})
+
+    with st.container(border=True):
+        st.markdown("### 🗄️ Qdrant")
+
+        qd_col1, qd_col2 = st.columns(2)
+
+        with qd_col1:
+            st.write("**Connection Status**")
+            if qdrant.get("status") == "connected":
+                st.success("Connected")
+            else:
+                st.error("Disconnected")
+
+            st.write("**Database**")
+            st.write(qdrant.get("database", "Unknown"))
+
+        with qd_col2:
+            st.write("**Collections**")
+
+            collections = qdrant.get("collections", [])
+
+            if collections:
+                for collection in collections:
+                    st.write(f"📁 `{collection}`")
+            else:
+                st.info("No collections found.")
+
 else:
-    st.error(f"Backend readiness check failed (HTTP {health_status}).")
-    st.json(health_data)
+    st.error(
+        f"Backend readiness check failed (HTTP {health_status})."
+    )
+
+    error_details = health_data.get("detail", health_data)
+    st.json(error_details)
+
 
 
 # --------------------------------------------------
