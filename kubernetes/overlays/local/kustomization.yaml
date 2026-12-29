@@ -9,18 +9,6 @@ resources:
   - canary/service-canary.yaml
 
 images:
-
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-
-resources:
-  - ../../base/backend
-  - ../../base/frontend
-  - ../../base/database
-  - canary/deployment-canary.yaml
-  - canary/service-canary.yaml
-
-images:
   - name: kubeai-backend
     newName: ghcr.io/shaikh4git/kubeai-backend
     newTag: "797e75b"
