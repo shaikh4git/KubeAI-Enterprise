@@ -68,6 +68,8 @@ def upload_document(uploaded_file):
     except requests.RequestException as exc:
         return None, {"error": str(exc)}
 
+  
+
 
 def ingest_website(url):
     """Ingest a public webpage through the FastAPI backend."""
