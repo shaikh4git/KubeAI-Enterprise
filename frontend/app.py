@@ -190,42 +190,77 @@ if st.sidebar.button("Check backend connection", use_container_width=True):
 # Platform overview
 # --------------------------------------------------
 
-st.subheader("Platform Overview")
 
-health_status, health_data = get_backend_data("/health/ready")
-info_status, info_data = get_backend_data("/api/system/info")
+st.subheader("Platform Overview")
+st.caption(
+    "Enterprise AI-powered knowledge assistant "
+    "built on Retrieval-Augmented Generation (RAG)."
+)
+
+# Platform capabilities
+st.markdown("#### Core Capabilities")
 
 col1, col2, col3 = st.columns(3)
 
 with col1:
-    st.metric(
-        "Backend API",
-        "Healthy" if health_status == 200 else "Unavailable",
+    st.markdown("### 📄")
+    st.markdown("**Document Intelligence**")
+    st.caption(
+        "Upload, process and index documents "
+        "for intelligent knowledge retrieval."
     )
 
 with col2:
-    postgres = (
-        health_data.get("detail", {}).get("dependencies", {}).get("postgres", {})
-        if health_status != 200
-        else health_data.get("dependencies", {}).get("postgres", {})
-    )
-
-    st.metric(
-        "PostgreSQL",
-        "Connected" if postgres.get("status") == "connected" else "Unavailable",
+    st.markdown("### 🌐")
+    st.markdown("**Website Knowledge Ingestion**")
+    st.caption(
+        "Extract website content and make it "
+        "searchable through semantic retrieval."
     )
 
 with col3:
-    qdrant = (
-        health_data.get("detail", {}).get("dependencies", {}).get("qdrant", {})
-        if health_status != 200
-        else health_data.get("dependencies", {}).get("qdrant", {})
+    st.markdown("### 🤖")
+    st.markdown("**AI-Powered Conversations**")
+    st.caption(
+        "Ask natural-language questions and "
+        "receive context-aware answers."
     )
 
-    st.metric(
-        "Qdrant",
-        "Connected" if qdrant.get("status") == "connected" else "Unavailable",
-    )
+st.divider()
+
+# Architecture
+st.markdown("#### Platform Architecture")
+
+st.markdown("""
+| Component | Technology | Responsibility |
+|---|---|---|
+| Frontend | Streamlit | User interface |
+| Backend | FastAPI / Python | API and RAG orchestration |
+| LLM | Qwen 2.5 | Answer generation |
+| Embeddings | Sentence Transformers | Text vectorization |
+| Vector Database | Qdrant | Semantic search |
+| Database | PostgreSQL | Application data |
+| Container Platform | Docker / Kubernetes | Deployment and orchestration |
+| GitOps | Argo CD | Continuous deployment |
+| CI/CD | GitHub Actions | Build, test and security scanning |
+| Gateway | Traefik | Application traffic routing |
+""")
+
+st.divider()
+
+# RAG workflow
+st.markdown("#### How KubeAI Works")
+
+st.info(
+    "Knowledge Sources → Document Processing → Text Chunking → "
+    "Vector Embeddings → Qdrant Retrieval → Qwen LLM → AI Response"
+)
+
+st.caption(
+    "Powered by Python, FastAPI, Kubernetes, Qdrant, PostgreSQL "
+    "and an OpenAI-compatible local LLM endpoint."
+)
+
 
 
 # --------------------------------------------------
