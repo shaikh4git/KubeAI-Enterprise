@@ -14,16 +14,9 @@ resources:
   - canary/service-canary.yaml
 
 images:
-- name: kubeai-backend
-  newName: ghcr.io/shaikh4git/kubeai-backend
-  newTag: 9ace25d
-- name: kubeai-frontend
-  newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: 9ace25d
-- name: kubeai-frontend-canary
-  newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: canary-9ace25d
-
+  - name: kubeai-backend
+    newName: ghcr.io/shaikh4git/kubeai-backend
+    newTag: "9ace25d"
   - name: kubeai-frontend
     newName: ghcr.io/shaikh4git/kubeai-frontend
-    newTag: "986d503"
+    newTag: "9ace25d"
