@@ -187,6 +187,14 @@ if st.sidebar.button("Check backend connection", use_container_width=True):
 
 
 # --------------------------------------------------
+# Backend health and application information
+# --------------------------------------------------
+
+health_status, health_data = get_backend_data("/health/ready")
+info_status, info_data = get_backend_data("/api/system/info")
+
+
+# --------------------------------------------------
 # Platform overview
 # --------------------------------------------------
 
@@ -196,6 +204,38 @@ st.caption(
     "Enterprise AI-powered knowledge assistant "
     "built on Retrieval-Augmented Generation (RAG)."
 )
+
+# Live platform health metrics
+postgres_health = (
+    health_data.get("dependencies", {}).get("postgres", {})
+    if isinstance(health_data, dict) else {}
+)
+qdrant_health = (
+    health_data.get("dependencies", {}).get("qdrant", {})
+    if isinstance(health_data, dict) else {}
+)
+
+health_col1, health_col2, health_col3 = st.columns(3)
+
+with health_col1:
+    st.metric(
+        "Backend API",
+        "Healthy" if health_status == 200 else "Unavailable",
+    )
+
+with health_col2:
+    st.metric(
+        "PostgreSQL",
+        "Connected" if postgres_health.get("status") == "connected"
+        else "Unavailable",
+    )
+
+with health_col3:
+    st.metric(
+        "Qdrant",
+        "Connected" if qdrant_health.get("status") == "connected"
+        else "Unavailable",
+    )
 
 # Platform capabilities
 st.markdown("#### Core Capabilities")
@@ -302,7 +342,13 @@ if health_status == 200:
 
     dependencies = health_data.get("dependencies", {})
 
-    st.success("All backend dependencies are healthy.")
+    postgres_status = dependencies.get("postgres", {}).get("status")
+    qdrant_status = dependencies.get("qdrant", {}).get("status")
+
+    if postgres_status == "connected" and qdrant_status == "connected":
+        st.success("All backend dependencies are healthy.")
+    else:
+        st.warning("The backend is responding, but one or more dependencies are not connected.")
 
     # PostgreSQL details
     postgres = dependencies.get("postgres", {})
