@@ -8,7 +8,7 @@ resources:
   - ../../base/database
 
   # Argo Rollouts frontend
-  - rollout/deployment-canary.yaml
+  - canary/deployment-canary.yaml
 
   # Stable and canary Services
   - canary/service-canary.yaml
