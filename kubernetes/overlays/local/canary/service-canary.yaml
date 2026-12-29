@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubeai-frontend-canary
+  namespace: kubeai-frontend
+  labels:
+    app: kubeai-frontend-canary
+spec:
+  type: ClusterIP
+  selector:
+    app: kubeai-frontend-canary
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8501
+      targetPort: 8501
