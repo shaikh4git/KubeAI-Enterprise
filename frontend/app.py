@@ -182,15 +182,15 @@ if "should_focus_chat" not in st.session_state:
     st.session_state.should_focus_chat = False
 
 def focus_chat_input():
-    """Focus the native Streamlit chat input after navigation."""
+    """Keep focus on the native Streamlit chat input after navigation."""
 
     script = """
     <script>
     (function () {
         let attempts = 0;
-        const maxAttempts = 30;
+        const maxAttempts = 40;
 
-        function focusChatInput() {
+        const timer = setInterval(function () {
             try {
                 const doc = window.parent.document;
 
@@ -199,41 +199,33 @@ def focus_chat_input():
                 );
 
                 if (input && input.getClientRects().length > 0) {
-                    input.focus();
 
-                    console.log(
-                        "[KubeAI] Chat input focus:",
-                        doc.activeElement === input
-                    );
+                    if (doc.activeElement !== input) {
+                        input.focus();
+                    }
 
-                    return doc.activeElement === input;
+                    if (doc.activeElement === input) {
+                        console.log(
+                            "[KubeAI] Chat cursor successfully focused"
+                        );
+
+                        clearInterval(timer);
+                        return;
+                    }
                 }
+
             } catch (error) {
                 console.error("[KubeAI] Focus error:", error);
             }
 
-            return false;
-        }
-        function retryFocus() {
-            const input = window.parent.document.querySelector(
-                '[data-testid="stChatInput"] textarea'
-            );
-
-            if (input && input.getClientRects().length > 0) {
-                input.focus();
-
-                if (window.parent.document.activeElement === input) {
-                    console.log("[KubeAI] Chat cursor is ready!");
-                    return;
-                }
-            }
-
             attempts++;
 
-            if (attempts < maxAttempts) {
-                setTimeout(retryFocus, 200);
+            if (attempts >= maxAttempts) {
+                clearInterval(timer);
+                console.warn("[KubeAI] Focus timeout");
             }
-        }
+
+        }, 150);
     })();
     </script>
     """
