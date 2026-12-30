@@ -27,6 +27,16 @@ spec:
         - .spec.selector["rollouts-pod-template-hash"]
 
   syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
     syncOptions:
       - ServerSideApply=true
       - RespectIgnoreDifferences=true

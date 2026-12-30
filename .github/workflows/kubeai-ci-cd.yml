@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   validate:
-    name: Validate and Test Backend
+    name: Validate and Test Backend!!!
     runs-on: ubuntu-latest
 
     steps:
