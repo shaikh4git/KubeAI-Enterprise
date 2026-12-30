@@ -182,62 +182,46 @@ if "should_focus_chat" not in st.session_state:
     st.session_state.should_focus_chat = False
 
 def focus_chat_input():
-    """Automatically focus the Streamlit chat input."""
     script = """
     <script>
     (function () {
-        var attempts = 0;
-        var maxAttempts = 40;
+        let attempts = 0;
 
-        function focusChatInput() {
-            var doc = document;
-
+        function focusInput() {
             try {
-                if (window.parent && window.parent.document) {
-                    doc = window.parent.document;
-                }
-            } catch (e) {
-                doc = document;
-            }
+                const doc = window.parent.document;
 
-            var selectors = [
-                'textarea[data-testid="stChatInputTextArea"]',
-                '[data-testid="stChatInput"] textarea',
-                'textarea[placeholder="Ask a question about your uploaded documents..."]'
-            ];
+                const input = doc.querySelector(
+                    'textarea[data-testid="stChatInputTextArea"]'
+                );
 
-            for (var selector of selectors) {
-                var input = doc.querySelector(selector);
-
-                if (input && input.offsetParent !== null) {
+                if (input) {
                     input.focus();
                     return true;
                 }
+            } catch (e) {
+                console.log("Waiting for chat input...");
             }
 
             return false;
         }
 
-        function retryFocus() {
-            if (focusChatInput()) return;
+        function retry() {
+            if (focusInput()) return;
 
             attempts++;
 
-            if (attempts < maxAttempts) {
-                setTimeout(retryFocus, 150);
+            if (attempts < 40) {
+                setTimeout(retry, 200);
             }
         }
 
-        retryFocus();
+        retry();
     })();
     </script>
     """
 
-    components.html(
-        script,
-        height=0,
-        width=0,
-    )
+    components.html(script, height=0, width=0)
 
 st.markdown(
     """
@@ -274,18 +258,13 @@ with title_col:
     st.title("🤖 KubeAI Enterprise")
 
 with nav_col:
-    if st.session_state.active_view == "chat":
-        nav_label = "📤 Ingestion"
-    else:
-        nav_label = "🧠 Chat"
+    if st.button("🧠 Chat", key="nav_chat", use_container_width=True):
+        st.session_state.active_view = "chat"
+        st.session_state.should_focus_chat = True
+        st.rerun()
 
-    if st.button(nav_label, key="nav_toggle", use_container_width=True):
-        st.session_state.active_view = (
-            "ingestion" if st.session_state.active_view == "chat" else "chat"
-        )
-        if st.session_state.active_view == "chat":
-            # Put the cursor in the chat box when returning to Chat.
-            st.session_state.should_focus_chat = True
+    if st.button("📤 Ingestion", key="nav_ingestion", use_container_width=True):
+        st.session_state.active_view = "ingestion"
         st.rerun()
 
 st.caption("Enterprise AI-powered knowledge assistant")
