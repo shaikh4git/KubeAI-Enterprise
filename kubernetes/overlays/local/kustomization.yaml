@@ -4,17 +4,20 @@ kind: Kustomization
 # Argo Rollouts frontend
 # Stable and canary Services
 resources:
-  - ../../base/backend
-  - ../../base/frontend
-  - ../../base/database
-  - canary/rollout-canary.yaml
-  - canary/service-canary.yaml
-  - ../../platform/argo-rollouts-gatewayapi
+- ../../base/backend
+- ../../base/frontend
+- ../../base/database
+- canary/rollout-canary.yaml
+- canary/service-canary.yaml
+- ../../platform/argo-rollouts-gatewayapi
 
 images:
-  - name: kubeai-backend
-    newName: ghcr.io/shaikh4git/kubeai-backend
-    newTag: 8a6411a
-  - name: kubeai-frontend
-    newName: ghcr.io/shaikh4git/kubeai-frontend
-    newTag: 8a6411a
+- name: kubeai-backend
+  newName: ghcr.io/shaikh4git/kubeai-backend
+  newTag: b4cfbb1
+- name: kubeai-frontend
+  newName: ghcr.io/shaikh4git/kubeai-frontend
+  newTag: b4cfbb1
+- name: kubeai-frontend-canary
+  newName: ghcr.io/shaikh4git/kubeai-frontend
+  newTag: canary-b4cfbb1
