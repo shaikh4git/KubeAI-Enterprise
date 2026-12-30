@@ -17,7 +17,7 @@ images:
   newTag: cc2289e
 - name: kubeai-frontend
   newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: a131676
+  newTag: 3f0015d
 - name: kubeai-frontend-canary
   newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: canary-a131676
+  newTag: canary-3f0015d
