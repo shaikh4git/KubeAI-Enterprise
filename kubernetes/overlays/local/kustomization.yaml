@@ -10,13 +10,14 @@ resources:
 - ../../base/backend
 - ../../base/frontend
 - ../../base/database
-- canary/deployment-canary.yaml
+- canary/rollout-canary.yaml
 - canary/service-canary.yaml
+- ../../platform/argo-rollouts-gatewayapi
 
 images:
 - name: kubeai-backend
   newName: ghcr.io/shaikh4git/kubeai-backend
-  newTag: 103e318
+  newTag: 8a6411a
 - name: kubeai-frontend
   newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: 103e318
+  newTag: 8a6411a

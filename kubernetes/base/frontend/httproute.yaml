@@ -22,3 +22,8 @@ spec:
         - name: kubeai-frontend
           namespace: kubeai-frontend
           port: 8501
+          weight: 100
+        - name: kubeai-frontend-canary
+          namespace: kubeai-frontend
+          port: 8501
+          weight: 0

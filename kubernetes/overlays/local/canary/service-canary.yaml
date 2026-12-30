@@ -8,7 +8,7 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    app: kubeai-frontend-canary
+    app: kubeai-frontend
   ports:
     - name: http
       protocol: TCP
