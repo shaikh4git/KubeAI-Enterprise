@@ -14,7 +14,10 @@ resources:
 images:
 - name: kubeai-backend
   newName: ghcr.io/shaikh4git/kubeai-backend
-  newTag: "cc2289e"
+  newTag: cc2289e
 - name: kubeai-frontend
   newName: ghcr.io/shaikh4git/kubeai-frontend
-  newTag: "3b9af50"
+  newTag: 6e49531
+- name: kubeai-frontend-canary
+  newName: ghcr.io/shaikh4git/kubeai-frontend
+  newTag: canary-6e49531
