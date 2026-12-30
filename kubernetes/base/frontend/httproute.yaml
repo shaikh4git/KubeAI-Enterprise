@@ -3,7 +3,7 @@ kind: HTTPRoute
 metadata:
   name: frontend-route
   namespace: kubeai-frontend
-spec:
+spec:cat /etc/
   parentRefs:
     - name: traefik-gateway
       namespace: traefik

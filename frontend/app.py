@@ -287,15 +287,14 @@ except TypeError:  # older Streamlit without vertical_alignment
 with title_col:
     st.title("🤖 KubeAI Enterprise")
 
+
 with nav_col:
     if st.button("🧠 Chat", key="nav_chat", use_container_width=True):
         st.session_state.active_view = "chat"
         st.session_state.should_focus_chat = True
-        st.rerun()
 
     if st.button("📤 Ingestion", key="nav_ingestion", use_container_width=True):
         st.session_state.active_view = "ingestion"
-        st.rerun()
 
 st.caption("Enterprise AI-powered knowledge assistant")
 st.divider()
