@@ -177,6 +177,48 @@ def display_api_error(status_code, data):
 if "active_view" not in st.session_state:
     st.session_state.active_view = "chat"
 
+if "chat_focus_nonce" not in st.session_state:
+    st.session_state.chat_focus_nonce = 0
+
+
+def focus_chat_input(nonce):
+    """Move the cursor into the chat box (Streamlit has no autofocus option).
+
+    The changing nonce makes Streamlit re-create this invisible element, so
+    the script runs again each time the Chat view is opened.
+    """
+    script = """
+        <script>
+        // nonce: __NONCE__
+        (function () {
+            var doc = (window.frameElement && window.parent)
+                ? window.parent.document : document;
+            var tries = 0;
+            var timer = setInterval(function () {
+                var box = doc.querySelector(
+                    'textarea[data-testid="stChatInputTextArea"]'
+                );
+                if (box) {
+                    box.focus();
+                    clearInterval(timer);
+                } else if (++tries > 40) {
+                    clearInterval(timer);
+                }
+            }, 100);
+        })();
+        </script>
+    """.replace("__NONCE__", str(nonce))
+
+    try:
+        # Newer Streamlit: run the script directly in the page.
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError:
+        # Older Streamlit: run it in a hidden iframe instead.
+        import streamlit.components.v1 as components
+
+        components.html(script, height=0)
+
+
 st.markdown(
     """
     <style>
@@ -221,6 +263,9 @@ with nav_col:
         st.session_state.active_view = (
             "ingestion" if st.session_state.active_view == "chat" else "chat"
         )
+        if st.session_state.active_view == "chat":
+            # Put the cursor in the chat box when returning to Chat.
+            st.session_state.chat_focus_nonce += 1
         st.rerun()
 
 st.caption("Enterprise AI-powered knowledge assistant")
@@ -267,6 +312,7 @@ if st.session_state.active_view == "chat":
             if st.button("＋ New conversation", type="primary"):
                 st.session_state.current_conversation_id = None
                 st.session_state.chat_messages = []
+                st.session_state.chat_focus_nonce += 1
                 st.rerun()
 
         with col_refresh:
@@ -322,9 +368,6 @@ if st.session_state.active_view == "chat":
                             st.rerun()
                         else:
                             display_api_error(history_status, history_data)
-
-            else:
-                st.caption("No previous conversations yet.")
 
         elif conversations_status != 200:
             display_api_error(conversations_status, conversations_data)
@@ -419,6 +462,9 @@ if st.session_state.active_view == "chat":
                     st.rerun()
                 else:
                     display_api_error(status_code, result)
+
+        # Put the cursor in the chat box whenever the Chat view is opened.
+        focus_chat_input(st.session_state.chat_focus_nonce)
 
 else:
 

@@ -64,11 +64,35 @@ jobs:
           path: backend/coverage.xml
           if-no-files-found: error
 
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Detect changed files
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+            frontend:
+              - 'frontend/**'
+
   build-and-push:
     name: Build and Publish Images
     needs:
       - validate
-    if: github.event_name != 'pull_request'
+      - changes
+    if: github.event_name != 'pull_request' &&
+      (   
+        needs.changes.outputs.backend == 'true' ||
+        needs.changes.outputs.frontend == 'true'
+      )
     runs-on: ubuntu-latest
 
     permissions:
@@ -91,29 +115,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # # Build local images first (not pushed)!!
-      # - name: Build backend image locally
-      #   uses: docker/build-push-action@v6
-      #   with:
-      #     context: ./backend
-      #     file: ./backend/Dockerfile
-      #     platforms: linux/amd64
-      #     load: true
-      #     tags: ghcr.io/shaikh4git/kubeai-backend:${{ steps.short-tag.outputs.tag }}
-      #     cache-from: type=gha,scope=backend
-      #     cache-to: type=gha,mode=max,scope=backend
-
-      # - name: Build frontend image locally
-      #   uses: docker/build-push-action@v6
-      #   with:
-      #     context: ./frontend
-      #     file: ./frontend/Dockerfile
-      #     platforms: linux/amd64
-      #     load: true
-      #     tags: ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
-      #     cache-from: type=gha,scope=frontend
-      #     cache-to: type=gha,mode=max,scope=frontend
-
       # Authenticate to GitHub Container Registry (GHCR) using the GITHUB_TOKEN secret
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -123,7 +124,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Publish multi-architecture images 
+      # Backend image: build only when backend files change
       - name: Push backend image to GHCR
+        if: needs.changes.outputs.backend == 'true'
         uses: docker/build-push-action@v6
         with:
           context: ./backend
@@ -134,8 +137,11 @@ jobs:
             ghcr.io/shaikh4git/kubeai-backend:latest
             ghcr.io/shaikh4git/kubeai-backend:${{ steps.short-tag.outputs.tag }}
           cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
 
+      # Frontend image: build only when frontend files change
       - name: Push frontend image to GHCR
+        if: needs.changes.outputs.frontend == 'true'
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
@@ -147,6 +153,7 @@ jobs:
             ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }}
             ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.canary_tag }}
           cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
      
   update-gitops:
     name: Update GitOps Image Tags!!!
