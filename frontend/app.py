@@ -256,6 +256,17 @@ st.markdown(
             margin: 0.5rem 0 0.25rem 0;
             padding: 0;
         }
+        /* Highlight the chat input when it receives focus */
+        [data-testid="stChatInput"]:focus-within {
+            border: 2px solid #4F8BF9 !important;
+            border-radius: 14px !important;
+            box-shadow: 0 0 0 3px rgba(79, 139, 249, 0.20) !important;
+        }
+
+        /* Make the chat input visually prominent */
+        [data-testid="stChatInput"] textarea {
+            font-size: 1.05rem !important;
+        }
     </style>
     """,
     unsafe_allow_html=True,
