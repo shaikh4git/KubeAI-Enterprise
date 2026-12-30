@@ -13,7 +13,7 @@ MAX_FILE_SIZE = 20 * 1024 * 1024
 ALLOWED_EXTENSIONS = ["pdf", "docx", "txt", "md"]  # Added "md" to the list of allowed extensions
 
 st.set_page_config(
-    page_title="KubeAI Enterprise",
+    page_title="KubeAI Enterprise!!!",
     page_icon="🤖",
     layout="wide",
 )
