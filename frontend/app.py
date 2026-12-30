@@ -177,8 +177,8 @@ def display_api_error(status_code, data):
 if "active_view" not in st.session_state:
     st.session_state.active_view = "chat"
 
-if "chat_focus_nonce" not in st.session_state:
-    st.session_state.chat_focus_nonce = 0
+if "should_focus_chat" not in st.session_state:
+    st.session_state.should_focus_chat = False
 
 
 def focus_chat_input(nonce):
@@ -265,7 +265,7 @@ with nav_col:
         )
         if st.session_state.active_view == "chat":
             # Put the cursor in the chat box when returning to Chat.
-            st.session_state.chat_focus_nonce += 1
+            st.session_state.should_focus_chat = True
         st.rerun()
 
 st.caption("Enterprise AI-powered knowledge assistant")
