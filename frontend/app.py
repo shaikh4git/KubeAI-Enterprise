@@ -180,44 +180,59 @@ if "active_view" not in st.session_state:
 if "should_focus_chat" not in st.session_state:
     st.session_state.should_focus_chat = False
 
-
-def focus_chat_input(nonce):
-    """Move the cursor into the chat box (Streamlit has no autofocus option).
-
-    The changing nonce makes Streamlit re-create this invisible element, so
-    the script runs again each time the Chat view is opened.
-    """
+def focus_chat_input():
+    """Automatically focus the Streamlit chat input."""
     script = """
-        <script>
-        // nonce: __NONCE__
-        (function () {
-            var doc = (window.frameElement && window.parent)
-                ? window.parent.document : document;
-            var tries = 0;
-            var timer = setInterval(function () {
-                var box = doc.querySelector(
-                    'textarea[data-testid="stChatInputTextArea"]'
-                );
-                if (box) {
-                    box.focus();
-                    clearInterval(timer);
-                } else if (++tries > 40) {
-                    clearInterval(timer);
+    <script>
+    (function () {
+        var attempts = 0;
+        var maxAttempts = 40;
+
+        function focusChatInput() {
+            var doc = document;
+
+            try {
+                if (window.parent && window.parent.document) {
+                    doc = window.parent.document;
                 }
-            }, 100);
-        })();
-        </script>
-    """.replace("__NONCE__", str(nonce))
+            } catch (e) {
+                doc = document;
+            }
 
-    try:
-        # Newer Streamlit: run the script directly in the page.
-        st.html(script, unsafe_allow_javascript=True)
-    except TypeError:
-        # Older Streamlit: run it in a hidden iframe instead.
-        import streamlit.components.v1 as components
+            var selectors = [
+                'textarea[data-testid="stChatInputTextArea"]',
+                '[data-testid="stChatInput"] textarea',
+                'textarea[placeholder="Ask a question about your uploaded documents..."]'
+            ];
 
-        components.html(script, height=0)
+            for (var selector of selectors) {
+                var input = doc.querySelector(selector);
 
+                if (input && input.offsetParent !== null) {
+                    input.focus();
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        function retryFocus() {
+            if (focusChatInput()) return;
+
+            attempts++;
+
+            if (attempts < maxAttempts) {
+                setTimeout(retryFocus, 150);
+            }
+        }
+
+        retryFocus();
+    })();
+    </script>
+    """
+
+    st.html(script, unsafe_allow_javascript=True)
 
 st.markdown(
     """
@@ -312,7 +327,6 @@ if st.session_state.active_view == "chat":
             if st.button("＋ New conversation", type="primary"):
                 st.session_state.current_conversation_id = None
                 st.session_state.chat_messages = []
-                st.session_state.chat_focus_nonce += 1
                 st.rerun()
 
         with col_refresh:
@@ -384,6 +398,9 @@ if st.session_state.active_view == "chat":
         question = st.chat_input(
             "Ask a question about your uploaded documents..."
         )
+        if st.session_state.should_focus_chat:
+            focus_chat_input()
+            st.session_state.should_focus_chat = False
 
         if question:
 
@@ -463,8 +480,6 @@ if st.session_state.active_view == "chat":
                 else:
                     display_api_error(status_code, result)
 
-        # Put the cursor in the chat box whenever the Chat view is opened.
-        focus_chat_input(st.session_state.chat_focus_nonce)
 
 else:
 
