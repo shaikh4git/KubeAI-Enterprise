@@ -1,4 +1,3 @@
-
 import os
 
 import requests
@@ -171,13 +170,61 @@ def display_api_error(status_code, data):
     else:
         st.error(str(detail))
 
-
 # --------------------------------------------------
-# Page header and sidebar
+# Page header: title (left) and Ingestion / Chat switch (right)
 # --------------------------------------------------
 
-st.title("🤖 KubeAI Enterprise")
+if "active_view" not in st.session_state:
+    st.session_state.active_view = "chat"
+
+st.markdown(
+    """
+    <style>
+        /* Larger Ingestion / Chat switch in the top-right corner */
+        .st-key-nav_toggle button {
+            padding: 0.6rem 1.2rem;
+            border-radius: 999px;
+        }
+        .st-key-nav_toggle button p {
+            font-size: 1.35rem;
+            font-weight: 600;
+        }
+
+        /* Larger section headings (Chat / Ingestion) */
+        .kubeai-section-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin: 0.5rem 0 0.25rem 0;
+            padding: 0;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+try:
+    title_col, nav_col = st.columns([4, 1.5], vertical_alignment="center")
+except TypeError:  # older Streamlit without vertical_alignment
+    title_col, nav_col = st.columns([4, 1.5])
+
+with title_col:
+    st.title("🤖 KubeAI Enterprise")
+
+with nav_col:
+    if st.session_state.active_view == "chat":
+        nav_label = "📤 Ingestion"
+    else:
+        nav_label = "🧠 Chat"
+
+    if st.button(nav_label, key="nav_toggle", use_container_width=True):
+        st.session_state.active_view = (
+            "ingestion" if st.session_state.active_view == "chat" else "chat"
+        )
+        st.rerun()
+
 st.caption("Enterprise AI-powered knowledge assistant")
+st.divider()
 
 st.sidebar.title("KubeAI")
 st.sidebar.caption("Enterprise RAG Platform")
@@ -186,6 +233,402 @@ st.sidebar.code(API_BASE_URL)
 
 if st.sidebar.button("Check backend connection", use_container_width=True):
     st.rerun()
+
+
+# --------------------------------------------------
+# Main workspace: Chat or Ingestion
+# --------------------------------------------------
+
+if st.session_state.active_view == "chat":
+
+    with st.container():
+
+        st.markdown(
+            '<div class="kubeai-section-title">🧠 Chat</div>',
+            unsafe_allow_html=True,
+        )
+        st.caption("Ask questions and explore your knowledge base.")
+
+        # Initialize conversation state.
+        if "current_conversation_id" not in st.session_state:
+            st.session_state.current_conversation_id = None
+
+        if "chat_messages" not in st.session_state:
+            st.session_state.chat_messages = []
+
+        # Conversation controls.
+        conversations_status, conversations_data = get_backend_data(
+            "/api/chat/"
+        )
+
+        col_new, col_refresh = st.columns([3, 1])
+
+        with col_new:
+            if st.button("＋ New conversation", type="primary"):
+                st.session_state.current_conversation_id = None
+                st.session_state.chat_messages = []
+                st.rerun()
+
+        with col_refresh:
+            if st.button("Refresh history"):
+                st.rerun()
+
+        # Select an existing conversation.
+        if conversations_status == 200:
+
+            conversation_items = conversations_data.get(
+                "conversations", []
+            ) if isinstance(conversations_data, dict) else []
+
+            if conversation_items:
+                conversation_options = {
+                    f"{item.get('title', 'Untitled')} "
+                    f"({str(item.get('conversation_id', ''))[:8]})":
+                        item.get("conversation_id")
+                    for item in conversation_items
+                }
+
+                labels = list(conversation_options.keys())
+
+                selected_label = st.selectbox(
+                    "Previous conversations",
+                    options=labels,
+                    index=next(
+                        (
+                            i for i, label in enumerate(labels)
+                            if conversation_options[label]
+                            == st.session_state.current_conversation_id
+                        ),
+                        None,
+                    ),
+                    placeholder="Select a conversation",
+                    key="selected_conversation",
+                )
+
+                if selected_label is not None:
+                    selected_id = conversation_options[selected_label]
+
+                    if selected_id != st.session_state.current_conversation_id:
+                        history_status, history_data = get_backend_data(
+                            f"/api/chat/{selected_id}"
+                        )
+
+                        if history_status == 200:
+                            st.session_state.current_conversation_id = selected_id
+                            st.session_state.chat_messages = history_data.get(
+                                "messages", []
+                            )
+                            st.session_state.last_chat_sources = []
+                            st.rerun()
+                        else:
+                            display_api_error(history_status, history_data)
+
+            else:
+                st.caption("No previous conversations yet.")
+
+        elif conversations_status != 200:
+            display_api_error(conversations_status, conversations_data)
+
+        # Display conversation messages.
+        for message in st.session_state.chat_messages:
+
+            role = message.get("role", "assistant")
+
+            with st.chat_message(role):
+                st.markdown(message.get("content", ""))
+
+        # Submit a question.
+        question = st.chat_input(
+            "Ask a question about your uploaded documents..."
+        )
+
+        if question:
+
+            with st.chat_message("user"):
+                st.markdown(question)
+
+            with st.spinner(
+                "Searching your documents and generating an answer..."
+            ):
+                status_code, result = send_chat_message(
+                    question=question,
+                    conversation_id=st.session_state.current_conversation_id,
+                    top_k=5,
+                )
+
+            if status_code == 200:
+
+                st.session_state.current_conversation_id = result.get(
+                    "conversation_id"
+                )
+
+                # Reload authoritative history from PostgreSQL.
+                history_status, history_data = get_backend_data(
+                    f"/api/chat/{st.session_state.current_conversation_id}"
+                )
+
+                if history_status == 200:
+                    st.session_state.chat_messages = history_data.get(
+                        "messages", []
+                    )
+
+                # Keep the sources returned for this answer.
+                st.session_state.last_chat_sources = result.get("sources", [])
+
+                st.rerun()
+
+            else:
+                display_api_error(status_code, result)
+
+        # Show sources from the most recent answer.
+        sources = st.session_state.get("last_chat_sources", [])
+
+        if sources:
+            with st.expander("Sources used for the latest answer"):
+                for source in sources:
+                    st.markdown(
+                        f"**{source.get('filename', 'Unknown document')}**"
+                    )
+                    st.caption(
+                        f"Chunk: {source.get('chunk_index', 'N/A')} | "
+                        f"Relevance score: "
+                        f"{source.get('score', 0):.4f}"
+                    )
+
+        # Delete the selected conversation.
+        if st.session_state.current_conversation_id:
+            st.divider()
+
+            confirm_delete = st.checkbox(
+                "Confirm deletion of this conversation"
+            )
+
+            if st.button(
+                "Delete current conversation",
+                disabled=not confirm_delete,
+            ):
+                status_code, result = delete_conversation(
+                    st.session_state.current_conversation_id
+                )
+
+                if status_code == 200:
+                    st.session_state.current_conversation_id = None
+                    st.session_state.chat_messages = []
+                    st.session_state.last_chat_sources = []
+                    st.success("Conversation deleted successfully.")
+                    st.rerun()
+                else:
+                    display_api_error(status_code, result)
+
+else:
+
+    with st.container():
+
+        st.markdown(
+            '<div class="kubeai-section-title">📤 Ingestion</div>',
+            unsafe_allow_html=True,
+        )
+        st.caption("Upload documents or ingest websites into your knowledge base.")
+
+
+        st.subheader("📄 Upload a document")
+
+        uploaded_file = st.file_uploader(
+            "Choose a PDF, DOCX or TXT or MD document",
+            type=ALLOWED_EXTENSIONS,
+            help="Maximum file size: 20 MB.",
+        )
+
+        if uploaded_file is not None:
+
+            file_size = len(uploaded_file.getvalue())
+
+            st.write(f"**Filename:** {uploaded_file.name}")
+            st.write(f"**File size:** {file_size / 1024:.2f} KB")
+
+            if file_size > MAX_FILE_SIZE:
+                st.error("File exceeds the maximum allowed size of 20 MB.")
+
+            elif file_size == 0:
+                st.error("The selected file is empty.")
+
+            else:
+                if st.button("Upload and process document", type="primary"):
+                    with st.spinner(
+                        "Uploading document, extracting text and generating embeddings..."
+                    ):
+                        status_code, result = upload_document(uploaded_file)
+
+                    if status_code == 200:
+                        st.success("Document uploaded and processed successfully!")
+
+                        st.write("**Document ID**")
+                        st.code(result.get("document_id", "Unknown"))
+
+                        st.write("**Processing result**")
+                        st.json(result)
+
+                        st.rerun()
+
+                    else:
+                        display_api_error(status_code, result)
+
+
+        st.divider()
+
+        # Website ingestion
+        st.subheader("🌐 Ingest a website")
+
+        st.write(
+            "Enter a public webpage URL. KubeAI will extract its content, "
+            "generate embeddings and add it to the knowledge base."
+        )
+
+        website_url = st.text_input(
+            "Website URL",
+            placeholder="https://www.example.com",
+            key="website_url",
+        )
+
+        if st.button("Ingest Website", type="primary"):
+            if not website_url.strip():
+                st.warning("Please enter a website URL.")
+
+            else:
+                with st.spinner(
+                    "Fetching webpage, extracting content and generating embeddings..."
+                ):
+                    status_code, result = ingest_website(website_url.strip())
+
+                if status_code == 200:
+                    st.success("Website ingested successfully!")
+
+                    st.write("**Page title:**", result.get("title"))
+                    st.write("**Source URL:**", result.get("source_url"))
+                    st.write("**Chunks created:**", result.get("chunks"))
+
+                    st.code(result.get("document_id", "Unknown"))
+
+                    st.rerun()
+
+                else:
+                    display_api_error(status_code, result)
+
+        st.divider()
+
+        # Document inventory
+
+        st.subheader("Document inventory")
+
+        if st.button("Refresh document list"):
+            st.rerun()
+
+        list_status, list_data = get_backend_data("/api/documents/")
+
+        if list_status == 200:
+
+            documents = list_data.get("documents", [])
+
+            if not documents:
+                st.info("No documents have been uploaded yet.")
+
+            else:
+                st.metric("Total documents", len(documents))
+
+                # Summary table
+                table_data = []
+
+                for document in documents:
+                    table_data.append({
+                        "Filename": document.get("filename"),
+                        "Status": document.get("status"),
+                        "Chunks": document.get("chunk_count"),
+                        "File size (KB)": round(
+                            document.get("file_size", 0) / 1024, 2
+                        ),
+                        "Uploaded": str(document.get("created_at", "")),
+                    })
+
+                st.dataframe(
+                    table_data,
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                # Individual document details and deletion
+                st.subheader("Document management")
+
+                for document in documents:
+
+                    document_id = str(document.get("id"))
+                    filename = document.get("filename", "Unknown filename")
+
+                    with st.expander(f"📄 {filename}"):
+
+                        col1, col2 = st.columns(2)
+
+                        source_url = document.get("source_url")
+                        if source_url:
+                            st.write("**Website source**")
+                            st.markdown(f"[{source_url}]({source_url})")
+
+                        with col1:
+                            st.write("**Document ID**")
+                            st.code(document_id)
+
+                            st.write("**Content type**")
+                            st.write(document.get("content_type"))
+
+                            st.write("**Processing status**")
+                            st.write(document.get("status"))
+
+                        with col2:
+                            st.write("**Chunk count**")
+                            st.write(document.get("chunk_count"))
+
+                            st.write("**File size**")
+                            st.write(
+                                f"{document.get('file_size', 0) / 1024:.2f} KB"
+                            )
+
+                            st.write("**Created at**")
+                            st.write(str(document.get("created_at")))
+
+                        if document.get("error_message"):
+                            st.error(document["error_message"])
+
+                        st.divider()
+
+                        confirm_delete = st.checkbox(
+                            f"I confirm deletion of {filename}",
+                            key=f"confirm_delete_{document_id}",
+                        )
+
+                        if st.button(
+                            "Delete document",
+                            key=f"delete_{document_id}",
+                            disabled=not confirm_delete,
+                        ):
+                            with st.spinner("Deleting document and its vectors..."):
+                                delete_status, delete_result = delete_document(
+                                    document_id
+                                )
+
+                            if delete_status == 200:
+                                st.success("Document deleted successfully.")
+                                st.rerun()
+                            else:
+                                display_api_error(delete_status, delete_result)
+
+        else:
+            display_api_error(list_status, list_data)
+
+
+# --------------------------------------------------
+# Platform status (overview, application information, dependency health)
+# --------------------------------------------------
+
+st.divider()
 
 
 # --------------------------------------------------
@@ -411,396 +854,6 @@ else:
 
     error_details = health_data.get("detail", health_data)
     st.json(error_details)
-
-
-
-# --------------------------------------------------
-# Knowledge assistant
-# --------------------------------------------------
-
-st.divider()
-st.subheader("Knowledge Assistant")
-
-chat_tab, documents_tab = st.tabs(["Chat", "ingest documents or websites"])
-
-
-# --------------------------------------------------
-# Chat tab
-# --------------------------------------------------
-
-with chat_tab:
-
-    # Initialize conversation state.
-    if "current_conversation_id" not in st.session_state:
-        st.session_state.current_conversation_id = None
-
-    if "chat_messages" not in st.session_state:
-        st.session_state.chat_messages = []
-
-    st.subheader("Document Knowledge Assistant")
-
-    # Conversation controls.
-    conversations_status, conversations_data = get_backend_data(
-        "/api/chat/"
-    )
-
-    col_new, col_refresh = st.columns([3, 1])
-
-    with col_new:
-        if st.button("＋ New conversation", type="primary"):
-            st.session_state.current_conversation_id = None
-            st.session_state.chat_messages = []
-            st.rerun()
-
-    with col_refresh:
-        if st.button("Refresh history"):
-            st.rerun()
-
-    # Select an existing conversation.
-    if conversations_status == 200:
-
-        conversation_items = conversations_data.get(
-            "conversations", []
-        ) if isinstance(conversations_data, dict) else []
-
-        if conversation_items:
-            conversation_options = {
-                f"{item.get('title', 'Untitled')} "
-                f"({str(item.get('conversation_id', ''))[:8]})":
-                    item.get("conversation_id")
-                for item in conversation_items
-            }
-
-            labels = list(conversation_options.keys())
-
-            selected_label = st.selectbox(
-                "Previous conversations",
-                options=labels,
-                index=next(
-                    (
-                        i for i, label in enumerate(labels)
-                        if conversation_options[label]
-                        == st.session_state.current_conversation_id
-                    ),
-                    None,
-                ),
-                placeholder="Select a conversation",
-                key="selected_conversation",
-            )
-
-            if selected_label is not None:
-                selected_id = conversation_options[selected_label]
-
-                if selected_id != st.session_state.current_conversation_id:
-                    history_status, history_data = get_backend_data(
-                        f"/api/chat/{selected_id}"
-                    )
-
-                    if history_status == 200:
-                        st.session_state.current_conversation_id = selected_id
-                        st.session_state.chat_messages = history_data.get(
-                            "messages", []
-                        )
-                        st.session_state.last_chat_sources = []
-                        st.rerun()
-                    else:
-                        display_api_error(history_status, history_data)
-
-        else:
-            st.caption("No previous conversations yet.")
-
-    elif conversations_status != 200:
-        display_api_error(conversations_status, conversations_data)
-
-    # Display conversation messages.
-    for message in st.session_state.chat_messages:
-
-        role = message.get("role", "assistant")
-
-        with st.chat_message(role):
-            st.markdown(message.get("content", ""))
-
-    # Submit a question.
-    question = st.chat_input(
-        "Ask a question about your uploaded documents..."
-    )
-
-    if question:
-
-        with st.chat_message("user"):
-            st.markdown(question)
-
-        with st.spinner(
-            "Searching your documents and generating an answer..."
-        ):
-            status_code, result = send_chat_message(
-                question=question,
-                conversation_id=st.session_state.current_conversation_id,
-                top_k=5,
-            )
-
-        if status_code == 200:
-
-            st.session_state.current_conversation_id = result.get(
-                "conversation_id"
-            )
-
-            # Reload authoritative history from PostgreSQL.
-            history_status, history_data = get_backend_data(
-                f"/api/chat/{st.session_state.current_conversation_id}"
-            )
-
-            if history_status == 200:
-                st.session_state.chat_messages = history_data.get(
-                    "messages", []
-                )
-
-            # Keep the sources returned for this answer.
-            st.session_state.last_chat_sources = result.get("sources", [])
-
-            st.rerun()
-
-        else:
-            display_api_error(status_code, result)
-
-    # Show sources from the most recent answer.
-    sources = st.session_state.get("last_chat_sources", [])
-
-    if sources:
-        with st.expander("Sources used for the latest answer"):
-            for source in sources:
-                st.markdown(
-                    f"**{source.get('filename', 'Unknown document')}**"
-                )
-                st.caption(
-                    f"Chunk: {source.get('chunk_index', 'N/A')} | "
-                    f"Relevance score: "
-                    f"{source.get('score', 0):.4f}"
-                )
-
-    # Delete the selected conversation.
-    if st.session_state.current_conversation_id:
-        st.divider()
-
-        confirm_delete = st.checkbox(
-            "Confirm deletion of this conversation"
-        )
-
-        if st.button(
-            "Delete current conversation",
-            disabled=not confirm_delete,
-        ):
-            status_code, result = delete_conversation(
-                st.session_state.current_conversation_id
-            )
-
-            if status_code == 200:
-                st.session_state.current_conversation_id = None
-                st.session_state.chat_messages = []
-                st.session_state.last_chat_sources = []
-                st.success("Conversation deleted successfully.")
-                st.rerun()
-            else:
-                display_api_error(status_code, result)
-
-
-# --------------------------------------------------
-# Documents tab
-# --------------------------------------------------
-
-with documents_tab:
-
-    st.subheader("📄 Upload a document")
-
-    uploaded_file = st.file_uploader(
-        "Choose a PDF, DOCX or TXT or MD document",
-        type=ALLOWED_EXTENSIONS,
-        help="Maximum file size: 20 MB.",
-    )
-
-    if uploaded_file is not None:
-
-        file_size = len(uploaded_file.getvalue())
-
-        st.write(f"**Filename:** {uploaded_file.name}")
-        st.write(f"**File size:** {file_size / 1024:.2f} KB")
-
-        if file_size > MAX_FILE_SIZE:
-            st.error("File exceeds the maximum allowed size of 20 MB.")
-
-        elif file_size == 0:
-            st.error("The selected file is empty.")
-
-        else:
-            if st.button("Upload and process document", type="primary"):
-                with st.spinner(
-                    "Uploading document, extracting text and generating embeddings..."
-                ):
-                    status_code, result = upload_document(uploaded_file)
-
-                if status_code == 200:
-                    st.success("Document uploaded and processed successfully!")
-
-                    st.write("**Document ID**")
-                    st.code(result.get("document_id", "Unknown"))
-
-                    st.write("**Processing result**")
-                    st.json(result)
-
-                    st.rerun()
-
-                else:
-                    display_api_error(status_code, result)
-
-
-    st.divider()
-
-    # Website ingestion
-    st.subheader("🌐 Ingest a website")
-
-    st.write(
-        "Enter a public webpage URL. KubeAI will extract its content, "
-        "generate embeddings and add it to the knowledge base."
-    )
-
-    website_url = st.text_input(
-        "Website URL",
-        placeholder="https://www.example.com",
-        key="website_url",
-    )
-
-    if st.button("Ingest Website", type="primary"):
-        if not website_url.strip():
-            st.warning("Please enter a website URL.")
-
-        else:
-            with st.spinner(
-                "Fetching webpage, extracting content and generating embeddings..."
-            ):
-                status_code, result = ingest_website(website_url.strip())
-
-            if status_code == 200:
-                st.success("Website ingested successfully!")
-
-                st.write("**Page title:**", result.get("title"))
-                st.write("**Source URL:**", result.get("source_url"))
-                st.write("**Chunks created:**", result.get("chunks"))
-
-                st.code(result.get("document_id", "Unknown"))
-
-                st.rerun()
-
-            else:
-                display_api_error(status_code, result)
-
-    st.divider()
-
-    # Document inventory
-
-    st.subheader("Document inventory")
-
-    if st.button("Refresh document list"):
-        st.rerun()
-
-    list_status, list_data = get_backend_data("/api/documents/")
-
-    if list_status == 200:
-
-        documents = list_data.get("documents", [])
-
-        if not documents:
-            st.info("No documents have been uploaded yet.")
-
-        else:
-            st.metric("Total documents", len(documents))
-
-            # Summary table
-            table_data = []
-
-            for document in documents:
-                table_data.append({
-                    "Filename": document.get("filename"),
-                    "Status": document.get("status"),
-                    "Chunks": document.get("chunk_count"),
-                    "File size (KB)": round(
-                        document.get("file_size", 0) / 1024, 2
-                    ),
-                    "Uploaded": str(document.get("created_at", "")),
-                })
-
-            st.dataframe(
-                table_data,
-                use_container_width=True,
-                hide_index=True,
-            )
-
-            # Individual document details and deletion
-            st.subheader("Document management")
-
-            for document in documents:
-
-                document_id = str(document.get("id"))
-                filename = document.get("filename", "Unknown filename")
-
-                with st.expander(f"📄 {filename}"):
-
-                    col1, col2 = st.columns(2)
-
-                    source_url = document.get("source_url")
-                    if source_url:
-                        st.write("**Website source**")
-                        st.markdown(f"[{source_url}]({source_url})")
-
-                    with col1:
-                        st.write("**Document ID**")
-                        st.code(document_id)
-
-                        st.write("**Content type**")
-                        st.write(document.get("content_type"))
-
-                        st.write("**Processing status**")
-                        st.write(document.get("status"))
-
-                    with col2:
-                        st.write("**Chunk count**")
-                        st.write(document.get("chunk_count"))
-
-                        st.write("**File size**")
-                        st.write(
-                            f"{document.get('file_size', 0) / 1024:.2f} KB"
-                        )
-
-                        st.write("**Created at**")
-                        st.write(str(document.get("created_at")))
-
-                    if document.get("error_message"):
-                        st.error(document["error_message"])
-
-                    st.divider()
-
-                    confirm_delete = st.checkbox(
-                        f"I confirm deletion of {filename}",
-                        key=f"confirm_delete_{document_id}",
-                    )
-
-                    if st.button(
-                        "Delete document",
-                        key=f"delete_{document_id}",
-                        disabled=not confirm_delete,
-                    ):
-                        with st.spinner("Deleting document and its vectors..."):
-                            delete_status, delete_result = delete_document(
-                                document_id
-                            )
-
-                        if delete_status == 200:
-                            st.success("Document deleted successfully.")
-                            st.rerun()
-                        else:
-                            display_api_error(delete_status, delete_result)
-
-    else:
-        display_api_error(list_status, list_data)
 
 
 # --------------------------------------------------
