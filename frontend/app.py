@@ -2,6 +2,7 @@ import os
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 
 
 API_BASE_URL = os.getenv(
@@ -232,7 +233,11 @@ def focus_chat_input():
     </script>
     """
 
-    st.html(script, unsafe_allow_javascript=True)
+    components.html(
+        script,
+        height=0,
+        width=0,
+    )
 
 st.markdown(
     """
