@@ -7,6 +7,7 @@ on:
     paths:
       - 'backend/**'
       - 'frontend/**'
+      - 'kubernetes/**'
       - '.github/workflows/**'
 
   pull_request:
@@ -69,6 +70,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      gitops: ${{ steps.filter.outputs.gitops }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -82,6 +84,8 @@ jobs:
               - 'backend/**'
             frontend:
               - 'frontend/**'
+            gitops:
+              - 'kubernetes/**'
 
   build-and-push:
     name: Build and Publish Images
@@ -155,10 +159,20 @@ jobs:
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,scope=frontend,mode=max
      
+
   update-gitops:
-    name: Update GitOps Image Tags!!!
+    name: Update GitOps Image Tags
     needs:
+      - changes
       - build-and-push
+
+    if: >-
+      github.event_name != 'pull_request' &&
+      needs.build-and-push.result == 'success' &&
+      (
+        needs.changes.outputs.backend == 'true' ||
+        needs.changes.outputs.frontend == 'true'
+      )
 
     runs-on: ubuntu-latest
 
@@ -183,14 +197,28 @@ jobs:
           curl -sS https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh | bash
           sudo mv kustomize /usr/local/bin/
 
-      - name: Update backend and frontend image tags!!!
+      - name: Update changed image tags
         working-directory: kubernetes/overlays/local
+        env:
+          BACKEND_CHANGED: ${{ needs.changes.outputs.backend }}
+          FRONTEND_CHANGED: ${{ needs.changes.outputs.frontend }}
+          IMAGE_TAG: ${{ steps.short-tag.outputs.tag }}
+          CANARY_TAG: ${{ steps.short-tag.outputs.canary_tag }}
         run: |
-          kustomize edit set image \
-            kubeai-backend=ghcr.io/shaikh4git/kubeai-backend:${{ steps.short-tag.outputs.tag }} \
-            kubeai-frontend=ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.tag }} \
-            kubeai-frontend-canary=ghcr.io/shaikh4git/kubeai-frontend:${{ steps.short-tag.outputs.canary_tag }}
-      - name: Validate Kustomize manifests!!!
+          if [ "$BACKEND_CHANGED" = "true" ]; then
+            echo "Updating backend image..."
+            kustomize edit set image \
+              kubeai-backend=ghcr.io/shaikh4git/kubeai-backend:${IMAGE_TAG}
+          fi
+
+          if [ "$FRONTEND_CHANGED" = "true" ]; then
+            echo "Updating frontend images..."
+            kustomize edit set image \
+              kubeai-frontend=ghcr.io/shaikh4git/kubeai-frontend:${IMAGE_TAG} \
+              kubeai-frontend-canary=ghcr.io/shaikh4git/kubeai-frontend:${CANARY_TAG}
+          fi
+
+      - name: Validate Kustomize manifests
         run: |
           kustomize build kubernetes/overlays/local
 
