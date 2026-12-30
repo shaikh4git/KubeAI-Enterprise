@@ -182,46 +182,62 @@ if "should_focus_chat" not in st.session_state:
     st.session_state.should_focus_chat = False
 
 def focus_chat_input():
+    """Focus the native Streamlit chat input in the parent document."""
+
     script = """
     <script>
     (function () {
         let attempts = 0;
+        const maxAttempts = 40;
 
-        function focusInput() {
+        function focusChatInput() {
             try {
                 const doc = window.parent.document;
 
-                const input = doc.querySelector(
-                    'textarea[data-testid="stChatInputTextArea"]'
-                );
+                const selectors = [
+                    '[data-testid="stChatInput"] textarea',
+                    'textarea[data-testid="stChatInputTextArea"]',
+                    'textarea[placeholder^="Ask a question about your uploaded documents"]'
+                ];
 
-                if (input) {
-                    input.focus();
-                    return true;
+                for (const selector of selectors) {
+                    const input = doc.querySelector(selector);
+
+                    if (input && input.getClientRects().length > 0) {
+                        input.focus();
+                        input.setSelectionRange(
+                            input.value.length,
+                            input.value.length
+                        );
+
+                        return true;
+                    }
                 }
-            } catch (e) {
-                console.log("Waiting for chat input...");
+            } catch (error) {
+                console.log("Waiting for Streamlit chat input", error);
             }
 
             return false;
         }
 
         function retry() {
-            if (focusInput()) return;
+            if (focusChatInput()) {
+                return;
+            }
 
             attempts++;
 
-            if (attempts < 40) {
+            if (attempts < maxAttempts) {
                 setTimeout(retry, 200);
             }
         }
 
-        retry();
+        requestAnimationFrame(retry);
     })();
     </script>
     """
 
-    components.html(script, height=0, width=0)
+    components.html(script, height=1, width=1)
 
 st.markdown(
     """
