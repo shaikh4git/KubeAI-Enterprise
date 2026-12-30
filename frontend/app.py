@@ -181,13 +181,15 @@ if "active_view" not in st.session_state:
 if "should_focus_chat" not in st.session_state:
     st.session_state.should_focus_chat = False
 
+
 def focus_chat_input():
-    """Keep focus on the native Streamlit chat input after navigation."""
+    """Maintain chat input focus briefly after navigation and rerenders."""
 
     script = """
     <script>
     (function () {
         let attempts = 0;
+        let focusConfirmed = false;
         const maxAttempts = 40;
 
         const timer = setInterval(function () {
@@ -199,18 +201,22 @@ def focus_chat_input():
                 );
 
                 if (input && input.getClientRects().length > 0) {
+                    const active = doc.activeElement;
 
-                    if (doc.activeElement !== input) {
-                        input.focus();
+                    const focusWasLostToNavigation =
+                        active === doc.body ||
+                        (active && active.closest &&
+                         active.closest('.st-key-nav_chat'));
+
+                    if (active !== input && focusWasLostToNavigation) {
+                        input.focus({ preventScroll: true });
                     }
 
-                    if (doc.activeElement === input) {
+                    if (doc.activeElement === input && !focusConfirmed) {
                         console.log(
-                            "[KubeAI] Chat cursor successfully focused"
+                            "[KubeAI] Chat input focus confirmed"
                         );
-
-                        clearInterval(timer);
-                        return;
+                        focusConfirmed = true;
                     }
                 }
 
@@ -222,7 +228,7 @@ def focus_chat_input():
 
             if (attempts >= maxAttempts) {
                 clearInterval(timer);
-                console.warn("[KubeAI] Focus timeout");
+                console.log("[KubeAI] Focus monitoring completed");
             }
 
         }, 150);
@@ -231,6 +237,7 @@ def focus_chat_input():
     """
 
     components.html(script, height=1, width=1)
+
 
 st.markdown(
     """
