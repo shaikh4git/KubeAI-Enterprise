@@ -182,45 +182,40 @@ if "should_focus_chat" not in st.session_state:
     st.session_state.should_focus_chat = False
 
 def focus_chat_input():
-    """Focus the native Streamlit chat input in the parent document."""
+    """Focus the native Streamlit chat input after navigation."""
 
     script = """
     <script>
     (function () {
         let attempts = 0;
-        const maxAttempts = 40;
+        const maxAttempts = 30;
 
         function focusChatInput() {
             try {
                 const doc = window.parent.document;
 
-                const selectors = [
-                    '[data-testid="stChatInput"] textarea',
-                    'textarea[data-testid="stChatInputTextArea"]',
-                    'textarea[placeholder^="Ask a question about your uploaded documents"]'
-                ];
+                const input = doc.querySelector(
+                    '[data-testid="stChatInput"] textarea'
+                );
 
-                for (const selector of selectors) {
-                    const input = doc.querySelector(selector);
+                if (input && input.getClientRects().length > 0) {
+                    input.focus();
 
-                    if (input && input.getClientRects().length > 0) {
-                        input.focus();
-                        input.setSelectionRange(
-                            input.value.length,
-                            input.value.length
-                        );
+                    console.log(
+                        "[KubeAI] Chat input focus:",
+                        doc.activeElement === input
+                    );
 
-                        return true;
-                    }
+                    return doc.activeElement === input;
                 }
             } catch (error) {
-                console.log("Waiting for Streamlit chat input", error);
+                console.error("[KubeAI] Focus error:", error);
             }
 
             return false;
         }
 
-        function retry() {
+        function retryFocus() {
             if (focusChatInput()) {
                 return;
             }
@@ -228,11 +223,13 @@ def focus_chat_input():
             attempts++;
 
             if (attempts < maxAttempts) {
-                setTimeout(retry, 200);
+                setTimeout(retryFocus, 200);
+            } else {
+                console.warn("[KubeAI] Could not focus chat input");
             }
         }
 
-        requestAnimationFrame(retry);
+        setTimeout(retryFocus, 300);
     })();
     </script>
     """
@@ -243,12 +240,15 @@ st.markdown(
     """
     <style>
         /* Larger Ingestion / Chat switch in the top-right corner */
-        .st-key-nav_toggle button {
+        .st-key-nav_chat button,
+        .st-key-nav_ingestion button {
             padding: 0.6rem 1.2rem;
             border-radius: 999px;
         }
-        .st-key-nav_toggle button p {
-            font-size: 1.35rem;
+
+        .st-key-nav_chat button p,
+        .st-key-nav_ingestion button p {
+            font-size: 1.1rem;
             font-weight: 600;
         }
 
