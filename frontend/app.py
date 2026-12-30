@@ -214,22 +214,26 @@ def focus_chat_input():
 
             return false;
         }
-
         function retryFocus() {
-            if (focusChatInput()) {
-                return;
+            const input = window.parent.document.querySelector(
+                '[data-testid="stChatInput"] textarea'
+            );
+
+            if (input && input.getClientRects().length > 0) {
+                input.focus();
+
+                if (window.parent.document.activeElement === input) {
+                    console.log("[KubeAI] Chat cursor is ready!");
+                    return;
+                }
             }
 
             attempts++;
 
             if (attempts < maxAttempts) {
                 setTimeout(retryFocus, 200);
-            } else {
-                console.warn("[KubeAI] Could not focus chat input");
             }
         }
-
-        setTimeout(retryFocus, 300);
     })();
     </script>
     """
