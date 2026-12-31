@@ -178,65 +178,79 @@ def display_api_error(status_code, data):
 if "active_view" not in st.session_state:
     st.session_state.active_view = "chat"
 
-if "should_focus_chat" not in st.session_state:
-    st.session_state.should_focus_chat = False
+# JavaScript that is installed ONCE in the browser (guarded by a window flag).
+# It listens for clicks on the "Chat" button and keeps the cursor in the chat
+# box until the page has finished re-rendering, no matter how many times the
+# button is clicked. It does not depend on Streamlit re-running any script.
+CHAT_FOCUS_JS = """
+(function () {
+    var w = window;
+    if (w.__kubeaiChatFocusInstalled) { return; }
+    w.__kubeaiChatFocusInstalled = true;
 
+    var timer = null;
 
-def focus_chat_input():
-    """Maintain chat input focus briefly after navigation and rerenders."""
+    function stop() {
+        if (timer) { clearInterval(timer); timer = null; }
+    }
 
-    script = """
-    <script>
-    (function () {
-        let attempts = 0;
-        let focusConfirmed = false;
-        const maxAttempts = 40;
+    function isNavChat(target) {
+        return target && target.closest && target.closest('.st-key-nav_chat');
+    }
 
-        const timer = setInterval(function () {
-            try {
-                const doc = window.parent.document;
+    function start() {
+        stop();
+        var ticks = 0, stable = 0;
 
-                const input = doc.querySelector(
-                    '[data-testid="stChatInput"] textarea'
-                );
+        timer = setInterval(function () {
+            ticks++;
+            var input = document.querySelector(
+                '[data-testid="stChatInput"] textarea'
+            );
 
-                if (input && input.getClientRects().length > 0) {
-                    const active = doc.activeElement;
-
-                    const focusWasLostToNavigation =
-                        active === doc.body ||
-                        (active && active.closest &&
-                         active.closest('.st-key-nav_chat'));
-
-                    if (active !== input && focusWasLostToNavigation) {
-                        input.focus({ preventScroll: true });
-                    }
-
-                    if (doc.activeElement === input && !focusConfirmed) {
-                        console.log(
-                            "[KubeAI] Chat input focus confirmed"
-                        );
-                        focusConfirmed = true;
-                    }
+            if (input && input.getClientRects().length > 0) {
+                if (document.activeElement !== input) {
+                    input.focus({ preventScroll: true });
+                    stable = 0;
+                } else {
+                    stable++;
                 }
-
-            } catch (error) {
-                console.error("[KubeAI] Focus error:", error);
             }
 
-            attempts++;
+            // Stop after focus has been steady for ~0.6 s, or after 10 s.
+            if ((stable >= 12 && ticks >= 14) || ticks >= 200) { stop(); }
+        }, 50);
+    }
 
-            if (attempts >= maxAttempts) {
-                clearInterval(timer);
-                console.log("[KubeAI] Focus monitoring completed");
-            }
+    document.addEventListener('click', function (e) {
+        if (isNavChat(e.target)) { start(); }
+    }, true);
 
-        }, 150);
-    })();
-    </script>
-    """
+    // If the user clicks anywhere else, stop pulling focus back.
+    document.addEventListener('mousedown', function (e) {
+        if (!isNavChat(e.target)) { stop(); }
+    }, true);
+})();
+"""
 
-    components.html(script, height=1, width=1)
+
+def install_chat_focus_helper():
+    """Install the Chat-button focus listener (runs once per browser page)."""
+    try:
+        # Newer Streamlit: runs directly in the main page.
+        st.html(f"<script>{CHAT_FOCUS_JS}</script>", unsafe_allow_javascript=True)
+    except TypeError:
+        # Older Streamlit: inject the script into the parent page from an iframe.
+        components.html(
+            "<script>(function(){var d=window.parent.document;"
+            "var s=d.createElement('script');"
+            "s.textContent=" + repr(CHAT_FOCUS_JS) + ";"
+            "d.head.appendChild(s);})();</script>",
+            height=0,
+        )
+
+
+install_chat_focus_helper()
 
 
 st.markdown(
@@ -291,7 +305,6 @@ with title_col:
 with nav_col:
     if st.button("🧠 Chat", key="nav_chat", use_container_width=True):
         st.session_state.active_view = "chat"
-        st.session_state.should_focus_chat = True
 
     if st.button("📤 Ingestion", key="nav_ingestion", use_container_width=True):
         st.session_state.active_view = "ingestion"
@@ -411,9 +424,6 @@ if st.session_state.active_view == "chat":
         question = st.chat_input(
             "Ask a question about your uploaded documents..."
         )
-        if st.session_state.should_focus_chat:
-            focus_chat_input()
-            st.session_state.should_focus_chat = False
 
         if question:
 
